@@ -13,3 +13,9 @@ export const getConfiguredModelProviderById = (
 
 export const getSearxngURL = () =>
   configManager.getConfig('search.searxngURL', '');
+
+export const getTavilyApiKey = () =>
+  configManager.getConfig('search.tavilyApiKey', '');
+
+export const getExaApiKey = () =>
+  configManager.getConfig('search.exaApiKey', '');

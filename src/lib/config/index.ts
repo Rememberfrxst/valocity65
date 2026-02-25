@@ -103,11 +103,22 @@ class ConfigManager {
     modelProviders: [],
     search: [
       {
+        name: 'Tavily API Key',
+        key: 'tavilyApiKey',
+        type: 'password',
+        required: false,
+        description: 'Your Tavily API key for web search (preferred over SearXNG if set)',
+        placeholder: 'tvly-...',
+        default: '',
+        scope: 'server',
+        env: 'TAVILY_API_KEY',
+      },
+      {
         name: 'SearXNG URL',
         key: 'searxngURL',
         type: 'string',
         required: false,
-        description: 'The URL of your SearXNG instance',
+        description: 'The URL of your SearXNG instance (fallback if Tavily not configured)',
         placeholder: 'http://localhost:4000',
         default: '',
         scope: 'server',

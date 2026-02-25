@@ -1,6 +1,8 @@
 import z from 'zod';
 import { ResearchAction } from '../../types';
 import { searchSearxng } from '@/lib/searxng';
+import { searchTavily, isTavilyConfigured } from '@/lib/tavily';
+import { searchExa, isExaConfigured } from '@/lib/exa';
 import { Chunk, SearchResultsResearchBlock } from '@/lib/types';
 
 const actionSchema = z.object({
@@ -113,15 +115,40 @@ const webSearchAction: ResearchAction<typeof actionSchema> = {
     let results: Chunk[] = [];
 
     const search = async (q: string) => {
-      const res = await searchSearxng(q);
+      let resultChunks: Chunk[];
 
-      const resultChunks: Chunk[] = res.results.map((r) => ({
-        content: r.content || r.title,
-        metadata: {
-          title: r.title,
-          url: r.url,
-        },
-      }));
+      // Priority: Exa (deep research) > Tavily (quick facts) > SearxNG (fallback)
+      if (isExaConfigured()) {
+        const res = await searchExa(q);
+        resultChunks = res.results.map((r) => ({
+          content: r.text || r.title,
+          metadata: {
+            title: r.title,
+            url: r.url,
+            source: 'exa',
+          },
+        }));
+      } else if (isTavilyConfigured()) {
+        const res = await searchTavily(q);
+        resultChunks = res.results.map((r) => ({
+          content: r.content || r.title,
+          metadata: {
+            title: r.title,
+            url: r.url,
+            source: 'tavily',
+          },
+        }));
+      } else {
+        const res = await searchSearxng(q);
+        resultChunks = res.results.map((r) => ({
+          content: r.content || r.title,
+          metadata: {
+            title: r.title,
+            url: r.url,
+            source: 'searxng',
+          },
+        }));
+      }
 
       results.push(...resultChunks);
 

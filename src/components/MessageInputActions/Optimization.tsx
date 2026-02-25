@@ -34,6 +34,12 @@ const OptimizationModes = [
       />
     ),
   },
+  {
+    key: 'llm-only',
+    title: 'LLM Only',
+    description: 'Direct LLM response without web search',
+    icon: <Sliders size={16} className="text-[#9C27B0]" />,
+  },
 ];
 
 const Optimization = () => {

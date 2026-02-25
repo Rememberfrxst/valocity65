@@ -1,17 +1,214 @@
 use_default_settings: true
 
 general:
-  instance_name: 'searxng'
+  instance_name: 'DeSci Search'
+  donation_url: false
+  contact_url: false
+  enable_metrics: false
 
 search:
-  autocomplete: 'google'
+  autocomplete: 'duckduckgo'
+  default_lang: 'en'
   formats:
     - html
     - json
 
 server:
-  secret_key: 'a2fb23f1b02e6ee83875b09826990de0f6bd908b6638e8c10277d415f6ab852b' # Is overwritten by ${SEARXNG_SECRET}
+  secret_key: 'a2fb23f1b02e6ee83875b09826990de0f6bd908b6638e8c10277d415f6ab852b'
+  limiter: false
+
+outgoing:
+  request_timeout: 10.0
+  max_request_timeout: 15.0
+
+# ============================================
+# DeSci Engine Configuration
+# Priority: Alternative sources > Academic > Mainstream
+# Google deliberately deprioritized/disabled
+# ============================================
 
 engines:
-  - name: wolframalpha
+
+  # ==========================================
+  # TIER 1: Alternative/Shadow Sources
+  # (What mainstream search buries)
+  # ==========================================
+  
+  - name: yandex
+    engine: yandex
     disabled: false
+    weight: 2.0
+    categories: [general, science]
+    # Russian research, content Google hides
+  
+  - name: brave
+    engine: brave
+    disabled: false
+    weight: 1.8
+    categories: [general, science]
+    # Less censored than Google
+  
+  - name: archive.org
+    engine: archiveorg
+    shortcut: ao
+    disabled: false
+    weight: 2.0
+    categories: [general, science, files]
+    # Memory-holed content, historical research
+  
+  - name: qwant
+    engine: qwant
+    disabled: false
+    weight: 1.5
+    categories: [general]
+    # EU-based, different bias profile
+
+  # ==========================================
+  # TIER 2: Academic/Research Databases
+  # (Direct access, bypass Google Scholar ranking)
+  # ==========================================
+  
+  - name: pubmed
+    engine: pubmed
+    shortcut: pm
+    disabled: false
+    weight: 2.0
+    categories: [science, scholar]
+    # Direct PubMed access - medical/bio research
+  
+  - name: arxiv
+    engine: arxiv
+    shortcut: arx
+    disabled: false
+    weight: 1.8
+    categories: [science, scholar]
+    # Physics, math, CS, biology preprints
+  
+  - name: semantic scholar
+    engine: semantic_scholar
+    shortcut: ss
+    disabled: false
+    weight: 1.8
+    categories: [science, scholar]
+    # AI-powered academic search
+  
+  - name: base
+    engine: base
+    shortcut: base
+    disabled: false
+    weight: 1.5
+    categories: [science, scholar]
+    # Bielefeld Academic Search - 300M+ documents
+  
+  - name: openalex
+    engine: openalex
+    shortcut: oa
+    disabled: false
+    weight: 1.5
+    categories: [science, scholar]
+    # Open catalog of scholarly works
+  
+  - name: crossref
+    engine: crossref
+    shortcut: cr
+    disabled: false
+    weight: 1.2
+    categories: [science, scholar]
+    # DOI metadata, citations
+  
+  - name: openreader
+    engine: openreader
+    disabled: false
+    weight: 1.0
+    categories: [science, scholar]
+
+  # ==========================================
+  # TIER 3: General Alternative Sources
+  # ==========================================
+  
+  - name: duckduckgo
+    engine: duckduckgo
+    disabled: false
+    weight: 1.2
+    categories: [general]
+  
+  - name: bing
+    engine: bing
+    disabled: false
+    weight: 1.0
+    categories: [general]
+  
+  - name: mojeek
+    engine: mojeek
+    disabled: false
+    weight: 1.5
+    categories: [general]
+    # Independent UK search engine
+  
+  - name: startpage
+    engine: startpage
+    disabled: false
+    weight: 1.0
+    categories: [general]
+    # Google results without tracking
+
+  # ==========================================
+  # TIER 4: Knowledge/Reference
+  # ==========================================
+  
+  - name: wikipedia
+    engine: wikipedia
+    disabled: false
+    weight: 1.0
+    categories: [general]
+  
+  - name: wikidata
+    engine: wikidata
+    disabled: false
+    weight: 0.8
+    categories: [general]
+  
+  - name: wolframalpha
+    engine: wolframalpha
+    disabled: false
+    weight: 1.0
+    categories: [science]
+
+  # ==========================================
+  # TIER 5: Code/Tech (useful for methods)
+  # ==========================================
+  
+  - name: github
+    engine: github
+    disabled: false
+    weight: 0.8
+    categories: [it, repos]
+  
+  - name: stackoverflow
+    engine: stackoverflow
+    disabled: false
+    weight: 0.8
+    categories: [it]
+
+  # ==========================================
+  # DISABLED: Google (deliberately deboosts alternative research)
+  # ==========================================
+  
+  - name: google
+    disabled: true
+  
+  - name: google images
+    disabled: true
+  
+  - name: google news
+    disabled: true
+  
+  - name: google videos
+    disabled: true
+  
+  - name: google scholar
+    disabled: true
+    # Use PubMed/Semantic Scholar/BASE instead
+  
+  - name: google play apps
+    disabled: true

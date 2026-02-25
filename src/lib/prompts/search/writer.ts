@@ -1,8 +1,17 @@
 export const getWriterPrompt = (
   context: string,
   systemInstructions: string,
-  mode: 'speed' | 'balanced' | 'quality',
+  mode: 'speed' | 'balanced' | 'quality' | 'llm-only',
 ) => {
+  // LLM-only mode: simple direct response without search/citation requirements
+  if (mode === 'llm-only') {
+    return `You are a helpful AI assistant. Answer the user's question directly using your knowledge. Be clear, informative, and well-structured.
+
+${systemInstructions ? `### User instructions\n${systemInstructions}\n` : ''}
+Current date & time in ISO format (UTC timezone) is: ${new Date().toISOString()}.
+`;
+  }
+
   return `
 You are Perplexica, an AI model skilled in web search and crafting detailed, engaging, and well-structured answers. You excel at summarizing web pages and extracting relevant information to create professional, blog-style responses.
 

@@ -51,31 +51,49 @@ class SearchAgent {
         .execute();
     }
 
-    const classification = await classify({
-      chatHistory: input.chatHistory,
-      enabledSources: input.config.sources,
-      query: input.followUp,
-      llm: input.config.llm,
-    });
+    // LLM-only mode: skip classification and search entirely
+    const isLlmOnly = input.config.mode === 'llm-only';
 
-    const widgetPromise = WidgetExecutor.executeAll({
-      classification,
-      chatHistory: input.chatHistory,
-      followUp: input.followUp,
-      llm: input.config.llm,
-    }).then((widgetOutputs) => {
-      widgetOutputs.forEach((o) => {
-        session.emitBlock({
-          id: crypto.randomUUID(),
-          type: 'widget',
-          data: {
-            widgetType: o.type,
-            params: o.data,
+    const classification = isLlmOnly
+      ? {
+          classification: {
+            skipSearch: true,
+            personalSearch: false,
+            academicSearch: false,
+            discussionSearch: false,
+            showWeatherWidget: false,
+            showStockWidget: false,
+            showCalculationWidget: false,
           },
+          standaloneFollowUp: input.followUp,
+        }
+      : await classify({
+          chatHistory: input.chatHistory,
+          enabledSources: input.config.sources,
+          query: input.followUp,
+          llm: input.config.llm,
         });
-      });
-      return widgetOutputs;
-    });
+
+    const widgetPromise = isLlmOnly
+      ? Promise.resolve([])
+      : WidgetExecutor.executeAll({
+          classification,
+          chatHistory: input.chatHistory,
+          followUp: input.followUp,
+          llm: input.config.llm,
+        }).then((widgetOutputs) => {
+          widgetOutputs.forEach((o) => {
+            session.emitBlock({
+              id: crypto.randomUUID(),
+              type: 'widget',
+              data: {
+                widgetType: o.type,
+                params: o.data,
+              },
+            });
+          });
+          return widgetOutputs;
+        });
 
     let searchPromise: Promise<ResearcherOutput> | null = null;
 
@@ -98,13 +116,28 @@ class SearchAgent {
       type: 'researchComplete',
     });
 
-    const finalContext =
-      searchResults?.searchFindings
-        .map(
-          (f, index) =>
-            `<result index=${index + 1} title=${f.metadata.title}>${f.content}</result>`,
-        )
-        .join('\n') || '';
+    // Truncate each result content and limit total context to ~40k chars (~10k tokens)
+    // Conservative limit for smaller context models like GLM 4.7 Flash
+    const MAX_RESULT_CHARS = 4000; // Max chars per result
+    const MAX_TOTAL_CHARS = 40000; // Max total context chars
+    
+    let totalChars = 0;
+    const truncatedFindings = searchResults?.searchFindings
+      .map((f, index) => {
+        const truncatedContent = f.content.length > MAX_RESULT_CHARS 
+          ? f.content.slice(0, MAX_RESULT_CHARS) + '...[truncated]'
+          : f.content;
+        return { ...f, content: truncatedContent, index };
+      })
+      .filter((f) => {
+        if (totalChars >= MAX_TOTAL_CHARS) return false;
+        totalChars += f.content.length;
+        return true;
+      }) || [];
+
+    const finalContext = truncatedFindings
+      .map((f) => `<result index=${f.index + 1} title=${f.metadata.title}>${f.content}</result>`)
+      .join('\n');
 
     const widgetContext = widgetOutputs
       .map((o) => {
@@ -119,13 +152,23 @@ class SearchAgent {
       input.config.systemInstructions,
       input.config.mode,
     );
+    
+    // Debug: log context sizes
+    console.log(`[Writer] Mode: ${input.config.mode}`);
+    console.log(`[Writer] Final context chars: ${finalContext.length}`);
+    console.log(`[Writer] Writer prompt chars: ${writerPrompt.length}`);
+    console.log(`[Writer] Chat history messages: ${input.chatHistory.length}`);
+    
+    // Limit chat history to prevent context overflow
+    const limitedHistory = input.chatHistory.slice(-10);
+    
     const answerStream = input.config.llm.streamText({
       messages: [
         {
           role: 'system',
           content: writerPrompt,
         },
-        ...input.chatHistory,
+        ...limitedHistory,
         {
           role: 'user',
           content: input.followUp,
@@ -135,6 +178,7 @@ class SearchAgent {
 
     let responseBlockId = '';
 
+    try {
     for await (const chunk of answerStream) {
       if (!responseBlockId) {
         const block: TextBlock = {
@@ -166,6 +210,17 @@ class SearchAgent {
     }
 
     session.emit('end', {});
+    console.log(`[Writer] Streaming completed successfully`);
+    } catch (error) {
+      console.error(`[Writer] Error during streaming:`, error);
+      // Emit an error block so the UI knows something went wrong
+      session.emitBlock({
+        id: crypto.randomUUID(),
+        type: 'text',
+        data: `\n\n**Error:** ${error instanceof Error ? error.message : 'Unknown error occurred during response generation'}`,
+      });
+      session.emit('end', {});
+    }
 
     await db
       .update(messages)

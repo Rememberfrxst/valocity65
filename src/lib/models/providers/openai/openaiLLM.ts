@@ -161,11 +161,36 @@ class OpenAILLM extends BaseLLM<OpenAIConfig> {
     let recievedToolCalls: { name: string; id: string; arguments: string }[] =
       [];
 
+    let reasoningStarted = false;
+    let reasoningEnded = false;
+
     for await (const chunk of stream) {
       if (chunk.choices && chunk.choices.length > 0) {
         const toolCalls = chunk.choices[0].delta.tool_calls;
+        const delta = chunk.choices[0].delta as any;
+        
+        // Handle Venice API which streams reasoning_content first, then content
+        let contentChunk = '';
+        if (delta.content) {
+          // Actual content - if we were in reasoning, close the think tag first
+          if (reasoningStarted && !reasoningEnded) {
+            contentChunk = '</think>\n\n' + delta.content;
+            reasoningEnded = true;
+          } else {
+            contentChunk = delta.content;
+          }
+        } else if (delta.reasoning_content) {
+          // Reasoning/thinking content - wrap in <think> tags for UI
+          if (!reasoningStarted) {
+            contentChunk = '<think>' + delta.reasoning_content;
+            reasoningStarted = true;
+          } else {
+            contentChunk = delta.reasoning_content;
+          }
+        }
+        
         yield {
-          contentChunk: chunk.choices[0].delta.content || '',
+          contentChunk,
           toolCallChunk:
             toolCalls?.map((tc) => {
               if (!recievedToolCalls[tc.index]) {

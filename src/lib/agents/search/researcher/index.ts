@@ -57,6 +57,7 @@ class Researcher {
     ];
 
     for (let i = 0; i < maxIteration; i++) {
+      console.log(`[Researcher] Starting iteration ${i + 1}/${maxIteration}`);
       const researcherPrompt = getResearcherPrompt(
         availableActionsDescription,
         input.config.mode,
@@ -147,11 +148,15 @@ class Researcher {
         }
       }
 
+      console.log(`[Researcher] Iteration ${i + 1} received ${finalToolCalls.length} tool calls: ${finalToolCalls.map(tc => tc.name).join(', ')}`);
+      
       if (finalToolCalls.length === 0) {
+        console.log(`[Researcher] No tool calls, ending research`);
         break;
       }
 
       if (finalToolCalls[finalToolCalls.length - 1].name === 'done') {
+        console.log(`[Researcher] Got 'done' tool call, ending research`);
         break;
       }
 
@@ -161,6 +166,7 @@ class Researcher {
         tool_calls: finalToolCalls,
       });
 
+      console.log(`[Researcher] Executing tool calls...`);
       const actionResults = await ActionRegistry.executeAll(finalToolCalls, {
         llm: input.config.llm,
         embedding: input.config.embedding,
@@ -171,12 +177,18 @@ class Researcher {
 
       actionOutput.push(...actionResults);
 
+      // Truncate tool results to prevent context overflow
+      const MAX_TOOL_RESULT_CHARS = 15000;
       actionResults.forEach((action, i) => {
+        let content = JSON.stringify(action);
+        if (content.length > MAX_TOOL_RESULT_CHARS) {
+          content = content.slice(0, MAX_TOOL_RESULT_CHARS) + '...[truncated]';
+        }
         agentMessageHistory.push({
           role: 'tool',
           id: finalToolCalls[i].id,
           name: finalToolCalls[i].name,
-          content: JSON.stringify(action),
+          content,
         });
       });
     }
@@ -206,6 +218,8 @@ class Researcher {
       })
       .filter((r) => r !== undefined);
 
+    console.log(`[Researcher] Research complete - found ${filteredSearchResults.length} unique results`);
+    
     session.emitBlock({
       id: crypto.randomUUID(),
       type: 'source',
