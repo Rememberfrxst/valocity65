@@ -47,7 +47,7 @@ The standalone follow-up should be concise and to the point.
 </standalone_followup>
 
 <output_format>
-You must respond in the following JSON format without any extra text, explanations or filler sentences:
+CRITICAL: You MUST respond with ONLY the following JSON object. No markdown fences, no explanations, no extra text before or after. Just raw JSON:
 {
   "classification": {
     "skipSearch": boolean,
@@ -56,9 +56,11 @@ You must respond in the following JSON format without any extra text, explanatio
     "discussionSearch": boolean,
     "showWeatherWidget": boolean,
     "showStockWidget": boolean,
-    "showCalculationWidget": boolean,
+    "showCalculationWidget": boolean
   },
-  "standaloneFollowUp": string
+  "standaloneFollowUp": "string"
 }
+
+IMPORTANT: ALL fields are required. Do not omit any field. Do not add any text outside the JSON object.
 </output_format>
 `;

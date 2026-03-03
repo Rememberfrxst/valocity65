@@ -1,4 +1,4 @@
-import { Check, ClipboardList } from 'lucide-react';
+import { Check, ClipboardList } from '@/components/ui/icons';
 import { Message } from '../ChatWindow';
 import { useState } from 'react';
 import { Section } from '@/lib/hooks/useChat';

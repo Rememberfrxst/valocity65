@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
+import { Clock, ArrowUpRight, ArrowDownRight, Minus } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import {
   createChart,

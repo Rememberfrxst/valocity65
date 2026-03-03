@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
 import AttachSmall from './MessageInputActions/AttachSmall';
@@ -61,7 +61,7 @@ const MessageInput = () => {
         }
       }}
       className={cn(
-        'relative bg-light-secondary dark:bg-dark-secondary p-4 flex items-center overflow-visible border border-light-200 dark:border-dark-200 shadow-sm shadow-light-200/10 dark:shadow-black/20 transition-all duration-200 focus-within:border-light-300 dark:focus-within:border-dark-300',
+        'relative bg-light-secondary dark:bg-white/[0.06] dark:backdrop-blur-2xl p-4 flex items-center overflow-visible border border-light-200 dark:border-white/10 shadow-sm shadow-light-200/10 dark:shadow-black/20 transition-all duration-200 focus-within:border-light-300 dark:focus-within:border-white/20',
         mode === 'multi' ? 'flex-col rounded-2xl' : 'flex-row rounded-full',
       )}
     >
@@ -79,7 +79,7 @@ const MessageInput = () => {
       {mode === 'single' && (
         <button
           disabled={message.trim().length === 0 || loading}
-          className="bg-[#24A0ED] text-white disabled:text-black/50 dark:disabled:text-white/50 hover:bg-opacity-85 transition duration-100 disabled:bg-[#e0e0dc79] dark:disabled:bg-[#ececec21] rounded-full p-2"
+          className="bg-gradient-to-r from-sky-500 to-blue-600 text-white disabled:text-black/50 dark:disabled:text-white/50 hover:opacity-90 active:scale-95 transition duration-100 disabled:bg-[#e0e0dc79] dark:disabled:bg-[#ececec21] disabled:bg-none rounded-full p-2"
         >
           <ArrowUp className="bg-background" size={17} />
         </button>
@@ -89,7 +89,7 @@ const MessageInput = () => {
           <AttachSmall />
           <button
             disabled={message.trim().length === 0 || loading}
-            className="bg-[#24A0ED] text-white disabled:text-black/50 dark:disabled:text-white/50 hover:bg-opacity-85 transition duration-100 disabled:bg-[#e0e0dc79] dark:disabled:bg-[#ececec21] rounded-full p-2"
+            className="bg-gradient-to-r from-sky-500 to-blue-600 text-white disabled:text-black/50 dark:disabled:text-white/50 hover:opacity-90 active:scale-95 transition duration-100 disabled:bg-[#e0e0dc79] dark:disabled:bg-[#ececec21] disabled:bg-none rounded-full p-2"
           >
             <ArrowUp className="bg-background" size={17} />
           </button>

@@ -115,85 +115,98 @@ const webSearchAction: ResearchAction<typeof actionSchema> = {
     let results: Chunk[] = [];
 
     const search = async (q: string) => {
-      let resultChunks: Chunk[];
+      try {
+        let resultChunks: Chunk[];
 
-      // Priority: Exa (deep research) > Tavily (quick facts) > SearxNG (fallback)
-      if (isExaConfigured()) {
-        const res = await searchExa(q);
-        resultChunks = res.results.map((r) => ({
-          content: r.text || r.title,
-          metadata: {
-            title: r.title,
-            url: r.url,
-            source: 'exa',
-          },
-        }));
-      } else if (isTavilyConfigured()) {
-        const res = await searchTavily(q);
-        resultChunks = res.results.map((r) => ({
-          content: r.content || r.title,
-          metadata: {
-            title: r.title,
-            url: r.url,
-            source: 'tavily',
-          },
-        }));
-      } else {
-        const res = await searchSearxng(q);
-        resultChunks = res.results.map((r) => ({
-          content: r.content || r.title,
-          metadata: {
-            title: r.title,
-            url: r.url,
-            source: 'searxng',
-          },
-        }));
-      }
+        // Priority: Exa (deep research) > Tavily (quick facts) > SearxNG (fallback)
+        if (isExaConfigured()) {
+          const res = await searchExa(q);
+          resultChunks = res.results.map((r) => ({
+            content: r.text || r.title,
+            metadata: {
+              title: r.title,
+              url: r.url,
+              source: 'exa',
+            },
+          }));
+        } else if (isTavilyConfigured()) {
+          const res = await searchTavily(q);
+          resultChunks = res.results.map((r) => ({
+            content: r.content || r.title,
+            metadata: {
+              title: r.title,
+              url: r.url,
+              source: 'tavily',
+            },
+          }));
+        } else {
+          const res = await searchSearxng(q);
+          resultChunks = res.results.map((r) => ({
+            content: r.content || r.title,
+            metadata: {
+              title: r.title,
+              url: r.url,
+              source: 'searxng',
+            },
+          }));
+        }
 
-      results.push(...resultChunks);
+        results.push(...resultChunks);
 
-      if (
-        !searchResultsEmitted &&
-        researchBlock &&
-        researchBlock.type === 'research'
-      ) {
-        searchResultsEmitted = true;
+        if (
+          !searchResultsEmitted &&
+          researchBlock &&
+          researchBlock.type === 'research'
+        ) {
+          searchResultsEmitted = true;
 
-        researchBlock.data.subSteps.push({
-          id: searchResultsBlockId,
-          type: 'search_results',
-          reading: resultChunks,
-        });
+          researchBlock.data.subSteps.push({
+            id: searchResultsBlockId,
+            type: 'search_results',
+            reading: resultChunks,
+          });
 
-        additionalConfig.session.updateBlock(additionalConfig.researchBlockId, [
-          {
-            op: 'replace',
-            path: '/data/subSteps',
-            value: researchBlock.data.subSteps,
-          },
-        ]);
-      } else if (
-        searchResultsEmitted &&
-        researchBlock &&
-        researchBlock.type === 'research'
-      ) {
-        const subStepIndex = researchBlock.data.subSteps.findIndex(
-          (step) => step.id === searchResultsBlockId,
+          additionalConfig.session.updateBlock(
+            additionalConfig.researchBlockId,
+            [
+              {
+                op: 'replace',
+                path: '/data/subSteps',
+                value: researchBlock.data.subSteps,
+              },
+            ],
+          );
+        } else if (
+          searchResultsEmitted &&
+          researchBlock &&
+          researchBlock.type === 'research'
+        ) {
+          const subStepIndex = researchBlock.data.subSteps.findIndex(
+            (step) => step.id === searchResultsBlockId,
+          );
+
+          const subStep = researchBlock.data.subSteps[
+            subStepIndex
+          ] as SearchResultsResearchBlock;
+
+          subStep.reading.push(...resultChunks);
+
+          additionalConfig.session.updateBlock(
+            additionalConfig.researchBlockId,
+            [
+              {
+                op: 'replace',
+                path: '/data/subSteps',
+                value: researchBlock.data.subSteps,
+              },
+            ],
+          );
+        }
+      } catch (error) {
+        console.warn(
+          `Web search failed for query "${q}":`,
+          error instanceof Error ? error.message : error,
         );
-
-        const subStep = researchBlock.data.subSteps[
-          subStepIndex
-        ] as SearchResultsResearchBlock;
-
-        subStep.reading.push(...resultChunks);
-
-        additionalConfig.session.updateBlock(additionalConfig.researchBlockId, [
-          {
-            op: 'replace',
-            path: '/data/subSteps',
-            value: researchBlock.data.subSteps,
-          },
-        ]);
       }
     };
 

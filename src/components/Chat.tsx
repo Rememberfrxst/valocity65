@@ -49,7 +49,7 @@ const Chat = () => {
     };
 
     if (messages.length === 1) {
-      document.title = `${messages[0].query.substring(0, 30)} - Perplexica`;
+      document.title = `${messages[0].query.substring(0, 30)} - VRTX by BASED AI`;
     }
 
     if (sections.length > lastScrolledRef.current) {

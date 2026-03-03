@@ -1,4 +1,4 @@
-import { Settings } from 'lucide-react';
+import { Settings } from '@/components/ui/icons';
 import { useState } from 'react';
 import SettingsDialogue from './SettingsDialogue';
 import { AnimatePresence } from 'framer-motion';

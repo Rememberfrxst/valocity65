@@ -30,6 +30,8 @@ interface ExaFindSimilarOptions {
   excludeDomains?: string[];
 }
 
+const EXA_TIMEOUT_MS = 20000;
+
 /**
  * Perform a semantic/neural search using Exa.ai
  * Best for: deep research, finding conceptually related content
@@ -44,33 +46,48 @@ export const searchExa = async (
     throw new Error('Exa API key is not configured');
   }
 
-  const response = await fetch('https://api.exa.ai/search', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-    },
-    body: JSON.stringify({
-      query,
-      type: opts?.type || 'neural',
-      useAutoprompt: opts?.useAutoprompt ?? true,
-      numResults: opts?.numResults || 10,
-      contents: {
-        text: opts?.includeText ?? true,
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), EXA_TIMEOUT_MS);
+
+  try {
+    const response = await fetch('https://api.exa.ai/search', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
       },
-      ...(opts?.includeDomains && { includeDomains: opts.includeDomains }),
-      ...(opts?.excludeDomains && { excludeDomains: opts.excludeDomains }),
-    }),
-  });
+      body: JSON.stringify({
+        query,
+        type: opts?.type || 'neural',
+        useAutoprompt: opts?.useAutoprompt ?? true,
+        numResults: opts?.numResults || 10,
+        contents: {
+          text: opts?.includeText ?? true,
+        },
+        ...(opts?.includeDomains && { includeDomains: opts.includeDomains }),
+        ...(opts?.excludeDomains && { excludeDomains: opts.excludeDomains }),
+      }),
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Exa API error: ${response.status} - ${errorText}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Exa API error: ${response.status} - ${errorText}`);
+    }
+
+    const data: ExaSearchResponse = await response.json();
+
+    return { results: data.results };
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error(
+        `Exa search timed out after ${EXA_TIMEOUT_MS / 1000}s`,
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const data: ExaSearchResponse = await response.json();
-
-  return { results: data.results };
 };
 
 /**
@@ -87,31 +104,46 @@ export const findSimilarExa = async (
     throw new Error('Exa API key is not configured');
   }
 
-  const response = await fetch('https://api.exa.ai/findSimilar', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-    },
-    body: JSON.stringify({
-      url,
-      numResults: opts?.numResults || 10,
-      contents: {
-        text: opts?.includeText ?? true,
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), EXA_TIMEOUT_MS);
+
+  try {
+    const response = await fetch('https://api.exa.ai/findSimilar', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
       },
-      ...(opts?.includeDomains && { includeDomains: opts.includeDomains }),
-      ...(opts?.excludeDomains && { excludeDomains: opts.excludeDomains }),
-    }),
-  });
+      body: JSON.stringify({
+        url,
+        numResults: opts?.numResults || 10,
+        contents: {
+          text: opts?.includeText ?? true,
+        },
+        ...(opts?.includeDomains && { includeDomains: opts.includeDomains }),
+        ...(opts?.excludeDomains && { excludeDomains: opts.excludeDomains }),
+      }),
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Exa findSimilar API error: ${response.status} - ${errorText}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Exa findSimilar API error: ${response.status} - ${errorText}`);
+    }
+
+    const data: ExaSearchResponse = await response.json();
+
+    return { results: data.results };
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error(
+        `Exa findSimilar timed out after ${EXA_TIMEOUT_MS / 1000}s`,
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const data: ExaSearchResponse = await response.json();
-
-  return { results: data.results };
 };
 
 /**

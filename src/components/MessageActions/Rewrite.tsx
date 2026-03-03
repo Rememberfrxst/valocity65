@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Repeat } from 'lucide-react';
+import { ArrowLeftRight, Repeat } from '@/components/ui/icons';
 
 const Rewrite = ({
   rewrite,

@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import type { Metadata } from 'next';
-import { Montserrat } from 'next/font/google';
+import { GeistSans } from 'geist/font/sans';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import Sidebar from '@/components/Sidebar';
@@ -11,17 +11,10 @@ import configManager from '@/lib/config';
 import SetupWizard from '@/components/Setup/SetupWizard';
 import { ChatProvider } from '@/lib/hooks/useChat';
 
-const montserrat = Montserrat({
-  weight: ['300', '400', '500', '700'],
-  subsets: ['latin'],
-  display: 'swap',
-  fallback: ['Arial', 'sans-serif'],
-});
-
 export const metadata: Metadata = {
-  title: 'Perplexica - Chat with the internet',
+  title: 'VRTX by BASED AI',
   description:
-    'Perplexica is an AI powered chatbot that is connected to the internet.',
+    'VRTXT is an AI powered chatbot that is connected to the internet.',
 };
 
 export default function RootLayout({
@@ -34,7 +27,7 @@ export default function RootLayout({
 
   return (
     <html className="h-full" lang="en" suppressHydrationWarning>
-      <body className={cn('h-full antialiased', montserrat.className)}>
+      <body className={cn('h-full antialiased', GeistSans.className)}>
         <ThemeProvider>
           {setupComplete ? (
             <ChatProvider>

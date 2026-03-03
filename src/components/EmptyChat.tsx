@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Settings } from 'lucide-react';
+import { Settings } from '@/components/ui/icons';
 import EmptyChatMessageInput from './EmptyChatMessageInput';
 import { File } from './ChatWindow';
 import Link from 'next/link';
+import Image from 'next/image';
 import WeatherWidget from './WeatherWidget';
 import NewsArticleWidget from './NewsArticleWidget';
 import SettingsButtonMobile from '@/components/Settings/SettingsButtonMobile';
@@ -48,8 +49,26 @@ const EmptyChat = () => {
       </div>
       <div className="flex flex-col items-center justify-center min-h-screen max-w-screen-sm mx-auto p-2 space-y-4">
         <div className="flex flex-col items-center justify-center w-full space-y-8">
-          <h2 className="text-black/70 dark:text-white/70 text-3xl font-medium -mt-8">
-            Research begins here.
+          <div className="flex flex-col items-center -mt-8 space-y-4">
+            <Image
+              src="/newlogos/icon.jpg"
+              alt="VRTX"
+              width={120}
+              height={120}
+              className="rounded-2xl"
+              priority
+            />
+            <Image
+              src="/logo.svg"
+              alt="BASED AI"
+              width={200}
+              height={160}
+              className="dark:invert-0 invert"
+              priority
+            />
+          </div>
+          <h2 className="text-black/70 dark:text-white/70 text-3xl font-medium -mt-4">
+            Think deeper. Find truth.
           </h2>
           <EmptyChatMessageInput />
         </div>

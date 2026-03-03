@@ -1,7 +1,7 @@
 'use client';
 
 import { getMeasurementUnit } from '@/lib/config/clientRegistry';
-import { Wind, Droplets, Gauge } from 'lucide-react';
+import { Wind, Droplets, Gauge } from '@/components/ui/icons';
 import { useMemo, useEffect, useState } from 'react';
 
 type WeatherWidgetProps = {

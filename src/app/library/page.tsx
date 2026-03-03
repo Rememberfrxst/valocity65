@@ -2,7 +2,7 @@
 
 import DeleteChat from '@/components/DeleteChat';
 import { formatTimeDifference } from '@/lib/utils';
-import { BookOpenText, ClockIcon, FileText, Globe2Icon } from 'lucide-react';
+import { BookOpenText, ClockIcon, FileText, Globe2Icon } from '@/components/ui/icons';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -47,7 +47,7 @@ const Page = () => {
             <div className="flex flex-col">
               <h1
                 className="text-5xl font-normal p-2 pb-0"
-                style={{ fontFamily: 'PP Editorial, serif' }}
+                style={{ fontFamily: 'var(--font-geist-sans), sans-serif' }}
               >
                 Library
               </h1>

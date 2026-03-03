@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 import BaseLLM from '../../base/llm';
-import { zodTextFormat, zodResponseFormat } from 'openai/helpers/zod';
+import { zodTextFormat } from 'openai/helpers/zod';
 import {
   GenerateObjectInput,
   GenerateOptions,
@@ -220,7 +220,10 @@ class OpenAILLM extends BaseLLM<OpenAIConfig> {
   }
 
   async generateObject<T>(input: GenerateObjectInput): Promise<T> {
-    const response = await this.openAIClient.chat.completions.parse({
+    // Use create() instead of parse() because non-OpenAI providers (e.g. Venice)
+    // may return JSON wrapped in markdown fences which crashes the SDK's internal
+    // parseResponse before we can handle it.
+    const response = await this.openAIClient.chat.completions.create({
       messages: this.convertToOpenAIMessages(input.messages),
       model: this.config.model,
       temperature:
@@ -234,19 +237,30 @@ class OpenAILLM extends BaseLLM<OpenAIConfig> {
         this.config.options?.frequencyPenalty,
       presence_penalty:
         input.options?.presencePenalty ?? this.config.options?.presencePenalty,
-      response_format: zodResponseFormat(input.schema, 'object'),
+      response_format: { type: 'json_object' },
     });
 
     if (response.choices && response.choices.length > 0) {
+      let raw = response.choices[0].message.content;
+      if (!raw) {
+        throw new Error('Empty response from LLM in generateObject');
+      }
+
+      // Venice and other non-OpenAI providers often ignore response_format and
+      // return JSON wrapped in markdown fences with trailing text. Strip it.
+      const fenceMatch = raw.match(/```(?:json)?\s*\n?([\s\S]*?)```/);
+      if (fenceMatch) {
+        raw = fenceMatch[1].trim();
+      }
+
       try {
         return input.schema.parse(
           JSON.parse(
-            repairJson(response.choices[0].message.content!, {
-              extractJson: true,
-            }) as string,
+            repairJson(raw, { extractJson: true }) as string,
           ),
         ) as T;
       } catch (err) {
+        console.error('[generateObject] Failed to parse LLM response. Raw content:', raw.slice(0, 500));
         throw new Error(`Error parsing response from OpenAI: ${err}`);
       }
     }

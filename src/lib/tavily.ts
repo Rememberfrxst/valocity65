@@ -20,6 +20,8 @@ interface TavilySearchResponse {
   answer?: string;
 }
 
+const TAVILY_TIMEOUT_MS = 20000;
+
 export const searchTavily = async (
   query: string,
   opts?: TavilySearchOptions,
@@ -30,29 +32,44 @@ export const searchTavily = async (
     throw new Error('Tavily API key is not configured');
   }
 
-  const response = await fetch('https://api.tavily.com/search', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      api_key: apiKey,
-      query,
-      search_depth: opts?.searchDepth || 'advanced',
-      include_answer: opts?.includeAnswer ?? false,
-      include_raw_content: opts?.includeRawContent ?? false,
-      max_results: opts?.maxResults || 10,
-    }),
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), TAVILY_TIMEOUT_MS);
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Tavily API error: ${response.status} - ${errorText}`);
+  try {
+    const response = await fetch('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        api_key: apiKey,
+        query,
+        search_depth: opts?.searchDepth || 'advanced',
+        include_answer: opts?.includeAnswer ?? false,
+        include_raw_content: opts?.includeRawContent ?? false,
+        max_results: opts?.maxResults || 10,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Tavily API error: ${response.status} - ${errorText}`);
+    }
+
+    const data: TavilySearchResponse = await response.json();
+
+    return { results: data.results };
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error(
+        `Tavily search timed out after ${TAVILY_TIMEOUT_MS / 1000}s`,
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const data: TavilySearchResponse = await response.json();
-
-  return { results: data.results };
 };
 
 export const isTavilyConfigured = (): boolean => {

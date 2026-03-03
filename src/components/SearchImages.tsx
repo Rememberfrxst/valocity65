@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { ImagesIcon, PlusIcon } from 'lucide-react';
+import { ImagesIcon, PlusIcon } from '@/components/ui/icons';
 import { useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';

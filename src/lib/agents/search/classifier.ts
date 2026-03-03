@@ -34,20 +34,38 @@ const schema = z.object({
     ),
 });
 
-export const classify = async (input: ClassifierInput) => {
-  const output = await input.llm.generateObject<typeof schema>({
-    messages: [
-      {
-        role: 'system',
-        content: classifierPrompt,
-      },
-      {
-        role: 'user',
-        content: `<conversation_history>\n${formatChatHistoryAsString(input.chatHistory)}\n</conversation_history>\n<user_query>\n${input.query}\n</user_query>`,
-      },
-    ],
-    schema,
-  });
+const defaultClassification = (query: string) => ({
+  classification: {
+    skipSearch: false,
+    personalSearch: false,
+    academicSearch: false,
+    discussionSearch: false,
+    showWeatherWidget: false,
+    showStockWidget: false,
+    showCalculationWidget: false,
+  },
+  standaloneFollowUp: query,
+});
 
-  return output;
+export const classify = async (input: ClassifierInput) => {
+  try {
+    const output = await input.llm.generateObject<typeof schema>({
+      messages: [
+        {
+          role: 'system',
+          content: classifierPrompt,
+        },
+        {
+          role: 'user',
+          content: `<conversation_history>\n${formatChatHistoryAsString(input.chatHistory)}\n</conversation_history>\n<user_query>\n${input.query}\n</user_query>`,
+        },
+      ],
+      schema,
+    });
+
+    return output;
+  } catch (err) {
+    console.error('[Classifier] Failed, falling back to default (search enabled):', err);
+    return defaultClassification(input.query);
+  }
 };

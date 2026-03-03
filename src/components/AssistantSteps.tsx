@@ -7,7 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   BookSearch,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { ResearchBlock, ResearchBlockSubStep } from '@/lib/types';
@@ -76,7 +76,7 @@ const AssistantSteps = ({
   if (!block || block.data.subSteps.length === 0) return null;
 
   return (
-    <div className="rounded-lg bg-light-secondary dark:bg-dark-secondary border border-light-200 dark:border-dark-200 overflow-hidden">
+    <div className="rounded-lg bg-light-secondary dark:bg-white/[0.04] dark:backdrop-blur-xl border border-light-200 dark:border-white/[0.08] overflow-hidden">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full flex items-center justify-between p-3 hover:bg-light-200 dark:hover:bg-dark-200 transition duration-200"

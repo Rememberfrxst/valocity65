@@ -1,6 +1,6 @@
 'use client';
 
-import { Globe2Icon } from 'lucide-react';
+import { Globe2Icon } from '@/components/ui/icons';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -82,7 +82,7 @@ const Page = () => {
               <Globe2Icon size={45} className="mb-2.5" />
               <h1
                 className="text-5xl font-normal p-2"
-                style={{ fontFamily: 'PP Editorial, serif' }}
+                style={{ fontFamily: 'var(--font-geist-sans), sans-serif' }}
               >
                 Discover
               </h1>

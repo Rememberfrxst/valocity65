@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, BrainCircuit } from 'lucide-react';
+import { ChevronDown, ChevronUp, BrainCircuit } from '@/components/ui/icons';
 
 interface ThinkBoxProps {
   content: string;
@@ -20,7 +20,7 @@ const ThinkBox = ({ content, thinkingEnded }: ThinkBoxProps) => {
   }, [thinkingEnded]);
 
   return (
-    <div className="my-4 bg-light-secondary/50 dark:bg-dark-secondary/50 rounded-xl border border-light-200 dark:border-dark-200 overflow-hidden">
+    <div className="my-4 bg-light-secondary/50 dark:bg-white/[0.04] dark:backdrop-blur-xl rounded-xl border border-light-200 dark:border-white/[0.08] overflow-hidden">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full flex items-center justify-between px-4 py-1 text-black/90 dark:text-white/90 hover:bg-light-200 dark:hover:bg-dark-200 transition duration-200"

@@ -21,10 +21,55 @@ export const GET = async (
       where: eq(messages.chatId, id),
     });
 
+    // Strip heavy content from chunks to avoid sending 10s of MB to the browser.
+    // The frontend only uses metadata (url, title) for sources and research steps.
+    const trimChunk = (chunk: any) => ({
+      content: '',
+      metadata: chunk.metadata,
+    });
+
+    const trimmedMessages = chatMessages.map((msg: any) => ({
+      ...msg,
+      responseBlocks: (msg.responseBlocks || []).map((block: any) => {
+        if (block.type === 'source') {
+          return {
+            ...block,
+            data: block.data.map(trimChunk),
+          };
+        }
+        if (block.type === 'research') {
+          return {
+            ...block,
+            data: {
+              subSteps: block.data.subSteps.map((step: any) => {
+                if (
+                  step.type === 'search_results' ||
+                  step.type === 'reading'
+                ) {
+                  return {
+                    ...step,
+                    reading: step.reading.map(trimChunk),
+                  };
+                }
+                if (step.type === 'upload_search_results') {
+                  return {
+                    ...step,
+                    results: step.results.map(trimChunk),
+                  };
+                }
+                return step;
+              }),
+            },
+          };
+        }
+        return block;
+      }),
+    }));
+
     return Response.json(
       {
         chat: chatExists,
-        messages: chatMessages,
+        messages: trimmedMessages,
       },
       { status: 200 },
     );

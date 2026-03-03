@@ -11,7 +11,7 @@ import {
   Layers3,
   Plus,
   CornerDownRight,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import Copy from './MessageActions/Copy';
 import Rewrite from './MessageActions/Rewrite';

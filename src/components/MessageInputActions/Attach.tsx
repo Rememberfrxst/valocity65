@@ -13,7 +13,7 @@ import {
   Paperclip,
   Plus,
   Trash,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { Fragment, useRef, useState } from 'react';
 import { useChat } from '@/lib/hooks/useChat';
 import { AnimatePresence } from 'motion/react';
@@ -78,7 +78,7 @@ const Attach = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ duration: 0.1, ease: 'easeOut' }}
-                  className="origin-top-right bg-light-primary dark:bg-dark-primary border rounded-md border-light-200 dark:border-dark-200 w-full max-h-[200px] md:max-h-none overflow-y-auto flex flex-col"
+                  className="origin-top-right bg-light-primary dark:bg-[#0a0a0a]/90 dark:backdrop-blur-xl border rounded-md border-light-200 dark:border-white/10 w-full max-h-[200px] md:max-h-none overflow-y-auto flex flex-col"
                 >
                   <div className="flex flex-row items-center justify-between px-3 py-2">
                     <h4 className="text-black/70 dark:text-white/70 text-sm">

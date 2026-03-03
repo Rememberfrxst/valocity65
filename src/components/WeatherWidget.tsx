@@ -1,4 +1,4 @@
-import { Cloud, Sun, CloudRain, CloudSnow, Wind } from 'lucide-react';
+import { Cloud, Sun, CloudRain, CloudSnow, Wind } from '@/components/ui/icons';
 import { useEffect, useState } from 'react';
 
 const WeatherWidget = () => {
@@ -109,7 +109,7 @@ const WeatherWidget = () => {
   }, []);
 
   return (
-    <div className="bg-light-secondary dark:bg-dark-secondary rounded-2xl border border-light-200 dark:border-dark-200 shadow-sm shadow-light-200/10 dark:shadow-black/25 flex flex-row items-center w-full h-24 min-h-[96px] max-h-[96px] px-3 py-2 gap-3">
+    <div className="bg-light-secondary dark:bg-white/[0.06] dark:backdrop-blur-2xl rounded-2xl border border-light-200 dark:border-white/10 shadow-sm shadow-light-200/10 dark:shadow-black/25 flex flex-row items-center w-full h-24 min-h-[96px] max-h-[96px] px-3 py-2 gap-3">
       {loading ? (
         <>
           <div className="flex flex-col items-center justify-center w-16 min-w-16 max-w-16 h-full animate-pulse">

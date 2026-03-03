@@ -18,6 +18,8 @@ interface SearxngSearchResult {
   iframe_src?: string;
 }
 
+const SEARXNG_TIMEOUT_MS = 15000;
+
 export const searchSearxng = async (
   query: string,
   opts?: SearxngSearchOptions,
@@ -38,11 +40,25 @@ export const searchSearxng = async (
     });
   }
 
-  const res = await fetch(url);
-  const data = await res.json();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), SEARXNG_TIMEOUT_MS);
 
-  const results: SearxngSearchResult[] = data.results;
-  const suggestions: string[] = data.suggestions;
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    const data = await res.json();
 
-  return { results, suggestions };
+    const results: SearxngSearchResult[] = data.results;
+    const suggestions: string[] = data.suggestions;
+
+    return { results, suggestions };
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error(
+        `SearXNG search timed out after ${SEARXNG_TIMEOUT_MS / 1000}s`,
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 };

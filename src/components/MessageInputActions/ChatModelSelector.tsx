@@ -1,6 +1,6 @@
 'use client';
 
-import { Cpu, Loader2, Search } from 'lucide-react';
+import { Cpu, Loader2, Search } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -94,7 +94,7 @@ const ModelSelector = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ duration: 0.1, ease: 'easeOut' }}
-                  className="origin-top-right bg-light-primary dark:bg-dark-primary max-h-[300px] sm:max-w-none border rounded-lg border-light-200 dark:border-dark-200 w-full flex flex-col shadow-lg overflow-hidden"
+                  className="origin-top-right bg-light-primary dark:bg-[#0a0a0a]/90 dark:backdrop-blur-xl max-h-[300px] sm:max-w-none border rounded-lg border-light-200 dark:border-white/10 w-full flex flex-col shadow-lg overflow-hidden"
                 >
                   <div className="p-2 border-b border-light-200 dark:border-dark-200">
                     <div className="relative">
