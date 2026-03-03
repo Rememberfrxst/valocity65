@@ -33,6 +33,7 @@ const DeleteChat = ({
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
+          'X-Internal': 'true',
         },
       });
 

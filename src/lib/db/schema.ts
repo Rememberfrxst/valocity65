@@ -35,4 +35,5 @@ export const chats = sqliteTable('chats', {
   files: text('files', { mode: 'json' })
     .$type<DBFile[]>()
     .default(sql`'[]'`),
+  shared: integer('shared').default(0),
 });

@@ -1,4 +1,4 @@
-import { Clock, Edit, Share, Trash, FileText, FileDown } from '@/components/ui/icons';
+import { Clock, Edit, Share, Trash, FileText, FileDown, Link } from '@/components/ui/icons';
 import { Message } from './ChatWindow';
 import { useEffect, useState, Fragment } from 'react';
 import { formatTimeDifference } from '@/lib/utils';
@@ -199,8 +199,9 @@ const exportAsPDF = (sections: Section[], title: string) => {
 const Navbar = () => {
   const [title, setTitle] = useState<string>('');
   const [timeAgo, setTimeAgo] = useState<string>('');
+  const [copied, setCopied] = useState(false);
 
-  const { sections, chatId } = useChat();
+  const { sections, chatId, shared, setShared } = useChat();
 
   useEffect(() => {
     if (sections.length > 0 && sections[0].message) {
@@ -272,6 +273,52 @@ const Navbar = () => {
               >
                 <PopoverPanel className="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl bg-light-primary dark:bg-[#0a0a0a]/90 dark:backdrop-blur-xl border border-light-200 dark:border-white/10 shadow-xl shadow-black/10 dark:shadow-black/30 z-50">
                   <div className="p-3">
+                    <div className="mb-2">
+                      <p className="text-xs font-medium text-black/40 dark:text-white/40 uppercase tracking-wide">
+                        Share
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between px-3 py-2">
+                      <span className="text-sm text-black/80 dark:text-white/80">
+                        Public link
+                      </span>
+                      <button
+                        onClick={async () => {
+                          const newShared = !shared;
+                          setShared(newShared);
+                          await fetch(`/api/chats/${chatId}/share`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json', 'X-Internal': 'true' },
+                            body: JSON.stringify({ shared: newShared }),
+                          });
+                        }}
+                        className={`w-10 h-5 rounded-full transition-colors duration-200 ${
+                          shared ? 'bg-[#24A0ED]' : 'bg-black/20 dark:bg-white/20'
+                        } relative`}
+                      >
+                        <span
+                          className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                            shared ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                    {shared && (
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(window.location.href);
+                          setCopied(true);
+                          setTimeout(() => setCopied(false), 2000);
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2 text-left rounded-xl hover:bg-light-secondary dark:hover:bg-dark-secondary transition-colors duration-200"
+                      >
+                        <Link size={16} className="text-[#24A0ED]" />
+                        <p className="text-sm font-medium text-black dark:text-white">
+                          {copied ? 'Copied!' : 'Copy Link'}
+                        </p>
+                      </button>
+                    )}
+                    <div className="border-t border-light-200/50 dark:border-white/[0.06] my-2" />
                     <div className="mb-2">
                       <p className="text-xs font-medium text-black/40 dark:text-white/40 uppercase tracking-wide">
                         Export Chat

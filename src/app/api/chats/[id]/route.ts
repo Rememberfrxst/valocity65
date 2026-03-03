@@ -8,12 +8,17 @@ export const GET = async (
 ) => {
   try {
     const { id } = await params;
+    const isInternal = req.headers.get('x-internal') === 'true';
 
     const chatExists = await db.query.chats.findFirst({
       where: eq(chats.id, id),
     });
 
     if (!chatExists) {
+      return Response.json({ message: 'Chat not found' }, { status: 404 });
+    }
+
+    if (!isInternal && !chatExists.shared) {
       return Response.json({ message: 'Chat not found' }, { status: 404 });
     }
 
@@ -87,6 +92,11 @@ export const DELETE = async (
   { params }: { params: Promise<{ id: string }> },
 ) => {
   try {
+    const isInternal = req.headers.get('x-internal') === 'true';
+    if (!isInternal) {
+      return Response.json({ message: 'Not authorized' }, { status: 403 });
+    }
+
     const { id } = await params;
 
     const chatExists = await db.query.chats.findFirst({

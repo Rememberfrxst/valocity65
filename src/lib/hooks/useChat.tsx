@@ -56,6 +56,8 @@ type ChatContext = {
     messageId?: string,
     rewrite?: boolean,
   ) => Promise<void>;
+  shared: boolean;
+  setShared: (shared: boolean) => void;
   rewrite: (messageId: string) => void;
   setChatModelProvider: (provider: ChatModelProvider) => void;
   setEmbeddingModelProvider: (provider: EmbeddingModelProvider) => void;
@@ -94,6 +96,7 @@ const checkConfig = async (
     const res = await fetch(`/api/providers`, {
       headers: {
         'Content-Type': 'application/json',
+        'X-Internal': 'true',
       },
     });
 
@@ -180,11 +183,13 @@ const loadMessages = async (
   setNotFound: (notFound: boolean) => void,
   setFiles: (files: File[]) => void,
   setFileIds: (fileIds: string[]) => void,
+  setShared: (shared: boolean) => void,
 ) => {
   const res = await fetch(`/api/chats/${chatId}`, {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
+      'X-Internal': 'true',
     },
   });
 
@@ -235,6 +240,7 @@ const loadMessages = async (
 
   chatHistory.current = history;
   setSources(data.chat.sources);
+  setShared(!!data.chat.shared);
   setIsMessagesLoaded(true);
 };
 
@@ -255,6 +261,8 @@ export const chatContext = createContext<ChatContext>({
   optimizationMode: '',
   chatModelProvider: { key: '', providerId: '' },
   embeddingModelProvider: { key: '', providerId: '' },
+  shared: false,
+  setShared: () => {},
   researchEnded: false,
   rewrite: () => {},
   sendMessage: async () => {},
@@ -293,6 +301,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [isMessagesLoaded, setIsMessagesLoaded] = useState(false);
 
   const [notFound, setNotFound] = useState(false);
+  const [shared, setShared] = useState(false);
 
   const [chatModelProvider, setChatModelProvider] = useState<ChatModelProvider>(
     {
@@ -423,6 +432,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
         const res = await fetch(`/api/reconnect/${lastMsg.backendId}`, {
           method: 'POST',
+          headers: { 'X-Internal': 'true' },
         });
 
         if (!res.body) throw new Error('No response body');
@@ -499,6 +509,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         setNotFound,
         setFiles,
         setFileIds,
+        setShared,
       );
     } else if (!chatId) {
       setNewChatCreated(true);
@@ -746,6 +757,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'X-Internal': 'true',
       },
       body: JSON.stringify({
         content: message,
@@ -826,6 +838,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         setFiles,
         setSources,
         setOptimizationMode,
+        shared,
+        setShared,
         rewrite,
         sendMessage,
         setChatModelProvider,

@@ -2,6 +2,11 @@ import db from '@/lib/db';
 
 export const GET = async (req: Request) => {
   try {
+    const isInternal = req.headers.get('x-internal') === 'true';
+    if (!isInternal) {
+      return Response.json({ chats: [] }, { status: 200 });
+    }
+
     let chats = await db.query.chats.findMany();
     chats = chats.reverse();
     return Response.json({ chats: chats }, { status: 200 });
