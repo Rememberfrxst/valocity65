@@ -178,6 +178,8 @@ export const POST = async (req: Request) => {
       } catch {}
     };
 
+    safeWrite(JSON.stringify({ type: 'status', phase: 'starting' }) + '\n');
+
     const disconnect = session.subscribe((event: string, data: any) => {
       if (streamClosed) return;
 
@@ -188,6 +190,8 @@ export const POST = async (req: Request) => {
           safeWrite(JSON.stringify({ type: 'updateBlock', blockId: data.blockId, patch: data.patch }) + '\n');
         } else if (data.type === 'researchComplete') {
           safeWrite(JSON.stringify({ type: 'researchComplete' }) + '\n');
+        } else if (data.type === 'status') {
+          safeWrite(JSON.stringify({ type: 'status', phase: data.phase }) + '\n');
         }
       } else if (event === 'end') {
         safeWrite(JSON.stringify({ type: 'messageEnd' }) + '\n');

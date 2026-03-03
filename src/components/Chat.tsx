@@ -5,9 +5,18 @@ import MessageInput from './MessageInput';
 import MessageBox from './MessageBox';
 import MessageBoxLoading from './MessageBoxLoading';
 import { useChat } from '@/lib/hooks/useChat';
+import { StopCircle } from '@/components/ui/icons';
 
 const Chat = () => {
-  const { sections, loading, messageAppeared, messages } = useChat();
+  const {
+    sections,
+    loading,
+    messageAppeared,
+    messages,
+    streamStatus,
+    canStopGeneration,
+    stopMessageGeneration,
+  } = useChat();
 
   const [dividerWidth, setDividerWidth] = useState(0);
   const dividerRef = useRef<HTMLDivElement | null>(null);
@@ -60,6 +69,39 @@ const Chat = () => {
 
   return (
     <div className="flex flex-col space-y-6 pt-8 pb-44 lg:pb-28 sm:mx-4 md:mx-8">
+      {loading && (
+        <div className="sticky top-16 z-30 rounded-xl border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-dark-secondary px-3 py-2">
+          <div className="flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-black/70 dark:text-white/70 truncate">
+                  {streamStatus.label}
+                </p>
+                <p className="text-xs text-black/60 dark:text-white/60 tabular-nums">
+                  {streamStatus.progress}%
+                </p>
+              </div>
+              <div className="mt-1.5 h-1.5 rounded-full bg-light-200 dark:bg-dark-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all duration-300"
+                  style={{ width: `${streamStatus.progress}%` }}
+                />
+              </div>
+            </div>
+            {canStopGeneration && (
+              <button
+                type="button"
+                onClick={stopMessageGeneration}
+                title="Stop generating"
+                className="p-1.5 rounded-full bg-rose-500 text-white hover:bg-rose-600 transition duration-100"
+              >
+                <StopCircle size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {sections.map((section, i) => {
         const isLast = i === sections.length - 1;
 

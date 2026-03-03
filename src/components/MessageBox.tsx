@@ -57,6 +57,9 @@ const MessageBox = ({
     messages,
     researchEnded,
     chatHistory,
+    streamStatus,
+    canStopGeneration,
+    stopMessageGeneration,
   } = useChat();
 
   const parsedMessage = section.parsedTextBlocks.join('\n\n');
@@ -143,17 +146,35 @@ const MessageBox = ({
               </div>
             ))}
 
-          {isLast &&
-            loading &&
-            !researchEnded &&
-            !section.message.responseBlocks.some(
-              (b) => b.type === 'research' && b.data.subSteps.length > 0,
-            ) && (
+          {isLast && loading && !researchEnded && (
               <div className="flex items-center gap-2 p-3 rounded-lg bg-light-secondary dark:bg-dark-secondary border border-light-200 dark:border-dark-200">
                 <Disc3 className="w-4 h-4 text-black dark:text-white animate-spin" />
-                <span className="text-sm text-black/70 dark:text-white/70">
-                  Brainstorming...
-                </span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-black/70 dark:text-white/70 truncate">
+                      {streamStatus.label}
+                    </span>
+                    <span className="text-xs text-black/50 dark:text-white/50 tabular-nums">
+                      {streamStatus.progress}%
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 rounded-full bg-light-200 dark:bg-dark-200 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all duration-300"
+                      style={{ width: `${streamStatus.progress}%` }}
+                    />
+                  </div>
+                </div>
+                {canStopGeneration && (
+                  <button
+                    type="button"
+                    onClick={stopMessageGeneration}
+                    className="p-1.5 rounded-full bg-rose-500 text-white hover:bg-rose-600 transition duration-100"
+                    title="Stop generating"
+                  >
+                    <StopCircle size={14} />
+                  </button>
+                )}
               </div>
             )}
 

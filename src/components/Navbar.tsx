@@ -1,4 +1,12 @@
-import { Clock, Edit, Share, Trash, FileText, FileDown, Link } from '@/components/ui/icons';
+import {
+  Clock,
+  Edit,
+  Share,
+  Trash,
+  FileText,
+  FileDown,
+  Link as LinkIcon,
+} from '@/components/ui/icons';
 import { Message } from './ChatWindow';
 import { useEffect, useState, Fragment } from 'react';
 import { formatTimeDifference } from '@/lib/utils';
@@ -12,6 +20,7 @@ import {
 import jsPDF from 'jspdf';
 import { useChat, Section } from '@/lib/hooks/useChat';
 import { SourceBlock } from '@/lib/types';
+import NextLink from 'next/link';
 
 const downloadFile = (filename: string, content: string, type: string) => {
   const blob = new Blob([content], { type });
@@ -239,12 +248,12 @@ const Navbar = () => {
       <div className="px-4 lg:px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center min-w-0">
-            <a
+            <NextLink
               href="/"
               className="lg:hidden mr-3 p-2 -ml-2 rounded-lg hover:bg-light-secondary dark:hover:bg-dark-secondary transition-colors duration-200"
             >
               <Edit size={18} className="text-black/70 dark:text-white/70" />
-            </a>
+            </NextLink>
             <div className="hidden lg:flex items-center gap-2 text-black/50 dark:text-white/50 min-w-0">
               <Clock size={14} />
               <span className="text-xs whitespace-nowrap">{timeAgo} ago</span>
@@ -312,7 +321,7 @@ const Navbar = () => {
                         }}
                         className="w-full flex items-center gap-3 px-3 py-2 text-left rounded-xl hover:bg-light-secondary dark:hover:bg-dark-secondary transition-colors duration-200"
                       >
-                        <Link size={16} className="text-[#24A0ED]" />
+                        <LinkIcon size={16} className="text-[#24A0ED]" />
                         <p className="text-sm font-medium text-black dark:text-white">
                           {copied ? 'Copied!' : 'Copy Link'}
                         </p>

@@ -1,12 +1,12 @@
 import { cn } from '@/lib/utils';
-import { ArrowUp } from '@/components/ui/icons';
+import { ArrowUp, StopCircle } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
 import AttachSmall from './MessageInputActions/AttachSmall';
 import { useChat } from '@/lib/hooks/useChat';
 
 const MessageInput = () => {
-  const { loading, sendMessage } = useChat();
+  const { loading, sendMessage, stopMessageGeneration } = useChat();
 
   const [copilotEnabled, setCopilotEnabled] = useState(false);
   const [message, setMessage] = useState('');
@@ -59,6 +59,11 @@ const MessageInput = () => {
           sendMessage(message);
           setMessage('');
         }
+
+        if (e.key === 'Escape' && loading) {
+          e.preventDefault();
+          stopMessageGeneration();
+        }
       }}
       className={cn(
         'relative bg-light-secondary dark:bg-white/[0.06] dark:backdrop-blur-2xl p-4 flex items-center overflow-visible border border-light-200 dark:border-white/10 shadow-sm shadow-light-200/10 dark:shadow-black/20 transition-all duration-200 focus-within:border-light-300 dark:focus-within:border-white/20',
@@ -77,22 +82,44 @@ const MessageInput = () => {
         placeholder="Ask a follow-up"
       />
       {mode === 'single' && (
-        <button
-          disabled={message.trim().length === 0 || loading}
-          className="bg-gradient-to-r from-sky-500 to-blue-600 text-white disabled:text-black/50 dark:disabled:text-white/50 hover:opacity-90 active:scale-95 transition duration-100 disabled:bg-[#e0e0dc79] dark:disabled:bg-[#ececec21] disabled:bg-none rounded-full p-2"
-        >
-          <ArrowUp className="bg-background" size={17} />
-        </button>
-      )}
-      {mode === 'multi' && (
-        <div className="flex flex-row items-center justify-between w-full pt-2">
-          <AttachSmall />
+        loading ? (
+          <button
+            type="button"
+            onClick={stopMessageGeneration}
+            className="bg-rose-500 text-white hover:bg-rose-600 active:scale-95 transition duration-100 rounded-full p-2"
+            title="Stop generating"
+          >
+            <StopCircle size={17} />
+          </button>
+        ) : (
           <button
             disabled={message.trim().length === 0 || loading}
             className="bg-gradient-to-r from-sky-500 to-blue-600 text-white disabled:text-black/50 dark:disabled:text-white/50 hover:opacity-90 active:scale-95 transition duration-100 disabled:bg-[#e0e0dc79] dark:disabled:bg-[#ececec21] disabled:bg-none rounded-full p-2"
           >
             <ArrowUp className="bg-background" size={17} />
           </button>
+        )
+      )}
+      {mode === 'multi' && (
+        <div className="flex flex-row items-center justify-between w-full pt-2">
+          <AttachSmall />
+          {loading ? (
+            <button
+              type="button"
+              onClick={stopMessageGeneration}
+              className="bg-rose-500 text-white hover:bg-rose-600 active:scale-95 transition duration-100 rounded-full p-2"
+              title="Stop generating"
+            >
+              <StopCircle size={17} />
+            </button>
+          ) : (
+            <button
+              disabled={message.trim().length === 0 || loading}
+              className="bg-gradient-to-r from-sky-500 to-blue-600 text-white disabled:text-black/50 dark:disabled:text-white/50 hover:opacity-90 active:scale-95 transition duration-100 disabled:bg-[#e0e0dc79] dark:disabled:bg-[#ececec21] disabled:bg-none rounded-full p-2"
+            >
+              <ArrowUp className="bg-background" size={17} />
+            </button>
+          )}
         </div>
       )}
     </form>

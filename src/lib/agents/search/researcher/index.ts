@@ -151,8 +151,8 @@ class Researcher {
       input.config.mode === 'speed'
         ? 2
         : input.config.mode === 'balanced'
-          ? 6
-          : 25;
+          ? 4
+          : 8;
 
     const availableTools = ActionRegistry.getAvailableActionTools({
       classification: input.classification,

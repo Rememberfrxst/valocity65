@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import crypto from 'crypto';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
 import { MinimalProvider } from '../models/types';
@@ -26,6 +26,38 @@ export type Section = {
   speechMessage: string;
   thinkingEnded: boolean;
   suggestions?: string[];
+};
+
+export type StreamStatus = {
+  phase:
+    | 'idle'
+    | 'starting'
+    | 'classifying'
+    | 'researching'
+    | 'synthesizing'
+    | 'streaming'
+    | 'finalizing'
+    | 'completed'
+    | 'cancelled'
+    | 'error';
+  progress: number;
+  label: string;
+};
+
+const STREAM_PHASE_META: Record<
+  StreamStatus['phase'],
+  { label: string; floor: number; cap: number }
+> = {
+  idle: { label: 'Idle', floor: 0, cap: 0 },
+  starting: { label: 'Starting query', floor: 8, cap: 24 },
+  classifying: { label: 'Routing your question', floor: 24, cap: 38 },
+  researching: { label: 'Searching and validating sources', floor: 38, cap: 74 },
+  synthesizing: { label: 'Synthesizing findings', floor: 74, cap: 90 },
+  streaming: { label: 'Streaming answer', floor: 90, cap: 98 },
+  finalizing: { label: 'Finalizing', floor: 98, cap: 99 },
+  completed: { label: 'Complete', floor: 100, cap: 100 },
+  cancelled: { label: 'Stopped', floor: 100, cap: 100 },
+  error: { label: 'Error', floor: 100, cap: 100 },
 };
 
 type ChatContext = {
@@ -43,6 +75,8 @@ type ChatContext = {
   messageAppeared: boolean;
   isReady: boolean;
   hasError: boolean;
+  streamStatus: StreamStatus;
+  canStopGeneration: boolean;
   chatModelProvider: ChatModelProvider;
   embeddingModelProvider: EmbeddingModelProvider;
   researchEnded: boolean;
@@ -51,6 +85,7 @@ type ChatContext = {
   setSources: (sources: string[]) => void;
   setFiles: (files: File[]) => void;
   setFileIds: (fileIds: string[]) => void;
+  stopMessageGeneration: () => void;
   sendMessage: (
     message: string,
     messageId?: string,
@@ -251,6 +286,8 @@ export const chatContext = createContext<ChatContext>({
   files: [],
   sources: [],
   hasError: false,
+  streamStatus: { phase: 'idle', progress: 0, label: 'Idle' },
+  canStopGeneration: false,
   isMessagesLoaded: false,
   isReady: false,
   loading: false,
@@ -269,6 +306,7 @@ export const chatContext = createContext<ChatContext>({
   setFileIds: () => {},
   setFiles: () => {},
   setSources: () => {},
+  stopMessageGeneration: () => {},
   setOptimizationMode: () => {},
   setChatModelProvider: () => {},
   setEmbeddingModelProvider: () => {},
@@ -277,6 +315,7 @@ export const chatContext = createContext<ChatContext>({
 
 export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const params: { chatId: string } = useParams();
+  const pathname = usePathname();
 
   const searchParams = useSearchParams();
   const initialMessage = searchParams.get('q');
@@ -286,6 +325,11 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [loading, setLoading] = useState(false);
   const [messageAppeared, setMessageAppeared] = useState(false);
+  const [streamStatus, setStreamStatus] = useState<StreamStatus>({
+    phase: 'idle',
+    progress: 0,
+    label: 'Idle',
+  });
 
   const [researchEnded, setResearchEnded] = useState(false);
 
@@ -321,6 +365,19 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [isReady, setIsReady] = useState(false);
 
   const messagesRef = useRef<Message[]>([]);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const setProgressPhase = (phase: StreamStatus['phase']) => {
+    const meta = STREAM_PHASE_META[phase];
+    setStreamStatus((prev) => ({
+      phase,
+      label: meta.label,
+      progress:
+        phase === 'idle'
+          ? 0
+          : Math.max(prev.progress, meta.floor),
+    }));
+  };
 
   const sections = useMemo<Section[]>(() => {
     return messages.map((msg) => {
@@ -451,17 +508,19 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
             partialChunk += decoder.decode(value, { stream: true });
 
-            try {
-              const messages = partialChunk.split('\n');
-              for (const msg of messages) {
-                if (!msg.trim()) continue;
-                const json = JSON.parse(msg);
-                messageHandler(json);
-              }
-              partialChunk = '';
-            } catch (error) {
-              console.warn('Incomplete JSON, waiting for next chunk...');
+            const lines = partialChunk.split('\n');
+            partialChunk = lines.pop() ?? '';
+
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              const json = JSON.parse(line);
+              messageHandler(json);
             }
+          }
+
+          if (partialChunk.trim()) {
+            const json = JSON.parse(partialChunk);
+            messageHandler(json);
           }
         } finally {
           isReconnectingRef.current = false;
@@ -492,6 +551,47 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       setNewChatCreated(false);
     }
   }, [params.chatId, chatId]);
+
+  useEffect(() => {
+    if (pathname === '/' && !params.chatId && messages.length > 0) {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+      setMessages([]);
+      chatHistory.current = [];
+      setFiles([]);
+      setFileIds([]);
+      setSources(['web']);
+      setNotFound(false);
+      setLoading(false);
+      setMessageAppeared(false);
+      setResearchEnded(false);
+      setStreamStatus({ phase: 'idle', progress: 0, label: 'Idle' });
+      setIsMessagesLoaded(true);
+      setNewChatCreated(true);
+      setChatId(crypto.randomBytes(20).toString('hex'));
+    }
+  }, [pathname, params.chatId, messages.length]);
+
+  useEffect(() => {
+    if (!loading) return;
+
+    const timer = window.setInterval(() => {
+      setStreamStatus((prev) => {
+        const meta = STREAM_PHASE_META[prev.phase];
+        if (!meta || prev.progress >= meta.cap) {
+          return prev;
+        }
+
+        const next = Math.min(meta.cap, prev.progress + 1);
+        return {
+          ...prev,
+          progress: next,
+        };
+      });
+    }, 450);
+
+    return () => window.clearInterval(timer);
+  }, [loading]);
 
   useEffect(() => {
     if (
@@ -564,6 +664,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     return async (data: any) => {
       if (data.type === 'error') {
         toast.error(data.data);
+        setProgressPhase('error');
         setLoading(false);
         setMessages((prev) =>
           prev.map((msg) =>
@@ -575,8 +676,22 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
 
+      if (data.type === 'status') {
+        if (
+          data.phase === 'starting' ||
+          data.phase === 'classifying' ||
+          data.phase === 'researching' ||
+          data.phase === 'synthesizing' ||
+          data.phase === 'streaming' ||
+          data.phase === 'finalizing'
+        ) {
+          setProgressPhase(data.phase);
+        }
+      }
+
       if (data.type === 'researchComplete') {
         setResearchEnded(true);
+        setProgressPhase('synthesizing');
         if (
           message.responseBlocks.find(
             (b) => b.type === 'source' && b.data.length > 0,
@@ -617,6 +732,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           (data.block.type === 'source' && data.block.data.length > 0) ||
           data.block.type === 'text'
         ) {
+          setProgressPhase('streaming');
           setMessageAppeared(true);
         }
       }
@@ -672,6 +788,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         );
 
         setLoading(false);
+        setProgressPhase('completed');
 
         const lastMsg = messagesRef.current[messagesRef.current.length - 1];
 
@@ -728,9 +845,15 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     rewrite = false,
   ) => {
     if (loading || !message) return;
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     setResearchEnded(false);
     setMessageAppeared(false);
+    setStreamStatus({ phase: 'starting', progress: 8, label: 'Starting query' });
 
     if (messages.length <= 1) {
       window.history.replaceState(null, '', `/c/${chatId}`);
@@ -753,68 +876,111 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
     const messageIndex = messages.findIndex((m) => m.messageId === messageId);
 
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Internal': 'true',
-      },
-      body: JSON.stringify({
-        content: message,
-        message: {
-          messageId: messageId,
-          chatId: chatId!,
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Internal': 'true',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
           content: message,
-        },
-        chatId: chatId!,
-        files: fileIds,
-        sources: sources,
-        optimizationMode: optimizationMode,
-        history: rewrite
-          ? chatHistory.current.slice(
-              0,
-              messageIndex === -1 ? undefined : messageIndex,
-            )
-          : chatHistory.current,
-        chatModel: {
-          key: chatModelProvider.key,
-          providerId: chatModelProvider.providerId,
-        },
-        embeddingModel: {
-          key: embeddingModelProvider.key,
-          providerId: embeddingModelProvider.providerId,
-        },
-        systemInstructions: localStorage.getItem('systemInstructions'),
-      }),
-    });
+          message: {
+            messageId: messageId,
+            chatId: chatId!,
+            content: message,
+          },
+          chatId: chatId!,
+          files: fileIds,
+          sources: sources,
+          optimizationMode: optimizationMode,
+          history: rewrite
+            ? chatHistory.current.slice(
+                0,
+                messageIndex === -1 ? undefined : messageIndex,
+              )
+            : chatHistory.current,
+          chatModel: {
+            key: chatModelProvider.key,
+            providerId: chatModelProvider.providerId,
+          },
+          embeddingModel: {
+            key: embeddingModelProvider.key,
+            providerId: embeddingModelProvider.providerId,
+          },
+          systemInstructions: localStorage.getItem('systemInstructions'),
+        }),
+      });
 
-    if (!res.body) throw new Error('No response body');
+      if (!res.ok) {
+        throw new Error(`Request failed with status ${res.status}`);
+      }
 
-    const reader = res.body?.getReader();
-    const decoder = new TextDecoder('utf-8');
+      if (!res.body) throw new Error('No response body');
 
-    let partialChunk = '';
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
 
-    const messageHandler = getMessageHandler(newMessage);
+      let partialChunk = '';
 
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
+      const messageHandler = getMessageHandler(newMessage);
 
-      partialChunk += decoder.decode(value, { stream: true });
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
 
-      try {
-        const messages = partialChunk.split('\n');
-        for (const msg of messages) {
-          if (!msg.trim()) continue;
-          const json = JSON.parse(msg);
+        partialChunk += decoder.decode(value, { stream: true });
+
+        const lines = partialChunk.split('\n');
+        partialChunk = lines.pop() ?? '';
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const json = JSON.parse(line);
           messageHandler(json);
         }
-        partialChunk = '';
-      } catch (error) {
-        console.warn('Incomplete JSON, waiting for next chunk...');
+      }
+
+      if (partialChunk.trim()) {
+        const json = JSON.parse(partialChunk);
+        messageHandler(json);
+      }
+    } catch (error: any) {
+      if (controller.signal.aborted) {
+        setProgressPhase('cancelled');
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.messageId === messageId
+              ? { ...msg, status: 'completed' as const }
+              : msg,
+          ),
+        );
+      } else {
+        toast.error(error?.message || 'Failed to generate response');
+        setProgressPhase('error');
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.messageId === messageId ? { ...msg, status: 'error' as const } : msg,
+          ),
+        );
+      }
+      setLoading(false);
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
       }
     }
+  };
+
+  const stopMessageGeneration = () => {
+    if (!abortControllerRef.current) return;
+
+    abortControllerRef.current.abort();
+    abortControllerRef.current = null;
+    setLoading(false);
+    setResearchEnded(true);
+    setProgressPhase('cancelled');
   };
 
   return (
@@ -828,6 +994,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         sources,
         chatId,
         hasError,
+        streamStatus,
+        canStopGeneration: loading && abortControllerRef.current !== null,
         isMessagesLoaded,
         isReady,
         loading,
@@ -837,6 +1005,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         setFileIds,
         setFiles,
         setSources,
+        stopMessageGeneration,
         setOptimizationMode,
         shared,
         setShared,

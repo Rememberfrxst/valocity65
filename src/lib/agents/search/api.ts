@@ -68,6 +68,7 @@ class APISearchAgent {
     const writerPrompt = getWriterPrompt(
       finalContextWithWidgets,
       input.config.systemInstructions,
+      input.followUp,
       input.config.mode,
     );
 

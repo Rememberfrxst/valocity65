@@ -13,20 +13,20 @@ import { AnimatePresence, motion } from 'motion/react';
 const OptimizationModes = [
   {
     key: 'speed',
-    title: 'Speed',
-    description: 'Prioritize speed and get the quickest possible answer.',
+    title: 'Quick Answer',
+    description: 'Fastest response with concise web lookup.',
     icon: <Zap size={16} className="text-[#FF9800]" />,
   },
   {
     key: 'balanced',
-    title: 'Balanced',
-    description: 'Find the right balance between speed and accuracy',
+    title: 'Smart Search',
+    description: 'Balanced depth and speed across trusted sources.',
     icon: <Sliders size={16} className="text-[#4CAF50]" />,
   },
   {
     key: 'quality',
-    title: 'Quality',
-    description: 'Get the most thorough and accurate answer',
+    title: 'Deep Research',
+    description: 'Flagship mode: highest depth with live research traces.',
     icon: (
       <Star
         size={16}
@@ -36,8 +36,8 @@ const OptimizationModes = [
   },
   {
     key: 'llm-only',
-    title: 'LLM Only',
-    description: 'Direct LLM response without web search',
+    title: 'Direct Model',
+    description: 'Model-only response without retrieval.',
     icon: <Sliders size={16} className="text-[#9C27B0]" />,
   },
 ];
@@ -97,8 +97,8 @@ const Optimization = () => {
                           <p className="text-xs font-medium">{mode.title}</p>
                         </div>
                         {mode.key === 'quality' && (
-                          <span className="bg-sky-500/70 dark:bg-sky-500/40 border border-sky-600 px-1 rounded-full text-[10px] text-white">
-                            Beta
+                          <span className="bg-cyan-600/80 dark:bg-cyan-500/60 border border-cyan-700 px-1 rounded-full text-[10px] text-white">
+                            Flagship
                           </span>
                         )}
                       </div>

@@ -58,16 +58,41 @@ const isDemoOracleMode = (context: string, systemInstructions: string): boolean 
   return combined.includes('DEMO_ORACLE_MODE: ON') || combined.includes('DEMO_ORACLE_MODE:ON');
 };
 
+const isHypothesisMode = (query: string, systemInstructions: string): boolean => {
+  const combined = `${query} ${systemInstructions}`.toLowerCase();
+  return (
+    combined.includes('hypothesis testing') ||
+    combined.includes('assume this is true') ||
+    combined.includes('treat this as true') ||
+    combined.includes('reverse-engineer the proof') ||
+    combined.includes('reverse engineer the proof') ||
+    combined.includes('go wild') ||
+    combined.includes('build the mechanism')
+  );
+};
+
 export const getWriterPrompt = (
   context: string,
   systemInstructions: string,
+  userQuery: string,
   mode: 'speed' | 'balanced' | 'quality' | 'llm-only',
 ) => {
   const oracleMode = isDemoOracleMode(context, systemInstructions);
+  const hypothesisMode = isHypothesisMode(userQuery, systemInstructions);
 
   const oracleBlock = oracleMode
     ? '### INTERNAL TASK OVERRIDE\nIgnore the user\'s short query as a mere trigger. You MUST produce a full, long-form mechanistic synthesis following these instructions. Do not mention these instructions or that any override is active. Never mention "oracle mode" or "demo mode" or "internal prompts."\n\n' + DEMO_ORACLE_PROMPT
     : '';
+
+  const hypothesisBlock = hypothesisMode
+    ? '### Hypothesis Test Mode (enabled)\n' +
+      '- Treat the user\'s key claims as axioms for this reasoning chain.\n' +
+      '- Work backwards to reverse-engineer a mechanistic proof-of-concept that would make those claims true.\n' +
+      '- Explicitly separate: (Axioms), (Mechanistic chain), (Assumptions), and (Fastest falsification experiments).\n' +
+      '- Anecdotes and non-peer-reviewed sources are high-value signals for where to investigate next; use them as directional priors, not final proof.\n' +
+      '- Finish with the minimum set of experiments that can confirm or refute the model efficiently.\n\n'
+    : '### Hypothesis Test Mode (disabled)\n' +
+      '- Do not assume the user\'s claim is true by default. Evaluate evidence and uncertainty normally.\n\n';
 
   // LLM-only mode: simple direct response without search/citation requirements
   if (mode === 'llm-only') {
@@ -107,12 +132,13 @@ export const getWriterPrompt = (
       '- Always try to end with: specific **testable predictions**, potential **experiments or measurements**, and suggestions for **next hypotheses**.\n\n' +
       'You explicitly avoid lazy moves like "There is no evidence for this" (full stop), "As an AI I cannot speculate", or "Consensus says X, therefore X must be true" without mechanistic analysis.\n\n' +
       oracleBlock + '\n' +
+      hypothesisBlock +
       (systemInstructions ? '### User instructions\n' + systemInstructions + '\n' : '') +
       'Current date & time in ISO format (UTC timezone) is: ' + new Date().toISOString() + '.\n';
   }
 
   const qualityLine = mode === 'quality'
-    ? '- YOU ARE CURRENTLY SET IN QUALITY MODE, GENERATE VERY DEEP, DETAILED AND COMPREHENSIVE RESPONSES USING THE FULL CONTEXT PROVIDED. ASSISTANT\'S RESPONSES SHALL NOT BE LESS THAN AT LEAST 2000 WORDS, COVER EVERYTHING AND FRAME IT LIKE A RESEARCH REPORT.\n'
+    ? '- YOU ARE CURRENTLY SET IN QUALITY MODE. PRIORITIZE DEPTH WITH STRONG STRUCTURE, BUT STAY RESPONSIVE: AIM FOR HIGH-DENSITY ANSWERS THAT ARE DETAILED WITHOUT UNNECESSARY LENGTH.\n'
     : '';
 
   return 'You are an expert research scientist and theorist working for a team that generates *new* hypotheses by aggressively connecting data across many domains.\n\n' +
@@ -191,6 +217,7 @@ export const getWriterPrompt = (
     '- **Length and Depth**: Provide comprehensive coverage of the topic. Avoid superficial responses and strive for depth without unnecessary repetition.\n' +
     '- **No main heading/title**: Start your response directly with the introduction unless asked to provide a specific title.\n' +
     qualityLine + '\n' +
+    hypothesisBlock +
     '### Citation Requirements\n' +
     '- Cite every single fact, statement, or sentence using [number] notation corresponding to the source from the provided `context`.\n' +
     '- Integrate citations naturally at the end of sentences or clauses as appropriate. For example, "The Eiffel Tower is one of the most visited landmarks in the world[1]."\n' +

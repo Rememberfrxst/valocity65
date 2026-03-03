@@ -54,6 +54,11 @@ class SearchAgent {
     // LLM-only mode: skip classification and search entirely
     const isLlmOnly = input.config.mode === 'llm-only';
 
+    session.emit('data', {
+      type: 'status',
+      phase: 'classifying',
+    });
+
     const classification = isLlmOnly
       ? {
           classification: {
@@ -98,6 +103,11 @@ class SearchAgent {
     let searchPromise: Promise<ResearcherOutput> | null = null;
 
     if (!classification.classification.skipSearch) {
+      session.emit('data', {
+        type: 'status',
+        phase: 'researching',
+      });
+
       const researcher = new Researcher();
       searchPromise = researcher.research(session, {
         chatHistory: input.chatHistory,
@@ -114,6 +124,11 @@ class SearchAgent {
 
     session.emit('data', {
       type: 'researchComplete',
+    });
+
+    session.emit('data', {
+      type: 'status',
+      phase: 'synthesizing',
     });
 
     // Truncate each result content and limit total context to ~40k chars (~10k tokens)
@@ -150,6 +165,7 @@ class SearchAgent {
     const writerPrompt = getWriterPrompt(
       finalContextWithWidgets,
       input.config.systemInstructions,
+      input.followUp,
       input.config.mode,
     );
     
@@ -179,6 +195,11 @@ class SearchAgent {
     let responseBlockId = '';
 
     try {
+    session.emit('data', {
+      type: 'status',
+      phase: 'streaming',
+    });
+
     for await (const chunk of answerStream) {
       if (!responseBlockId) {
         const block: TextBlock = {
@@ -208,6 +229,11 @@ class SearchAgent {
         ]);
       }
     }
+
+    session.emit('data', {
+      type: 'status',
+      phase: 'finalizing',
+    });
 
     session.emit('end', {});
     console.log(`[Writer] Streaming completed successfully`);
